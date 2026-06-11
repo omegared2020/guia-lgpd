@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GuiaLGPD - Sistema de Governança e Adequação</title>
+  <meta name="description" content="Gerencie o diagnóstico de privacidade, plano de ação de conformidade, inventário de dados e geração de documentos de LGPD para múltiplas empresas.">
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="logo-area">
+        <div class="logo-icon">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div>
+          <h2 class="logo-text">GuiaLGPD</h2>
+          <div class="logo-sub">Conformidade Fácil</div>
+        </div>
+      </div>
+
+      <!-- SELETOR DE EMPRESA -->
+      <div class="company-panel">
+        <span class="company-selector-label">Empresa Ativa</span>
+        <div class="company-select-wrapper">
+          <select id="companySelect" class="company-select">
+            <!-- Populado via JS -->
+          </select>
+        </div>
+        <div class="company-actions">
+          <button id="btnNewCompany" class="btn-sm btn-primary">
+            <i class="fa-solid fa-plus"></i> Nova
+          </button>
+          <button id="btnDeleteCompany" class="btn-sm btn-danger">
+            <i class="fa-solid fa-trash-can"></i> Excluir
+          </button>
+        </div>
+      </div>
+
+      <!-- MENU NAVEGAÇÃO -->
+      <nav class="sidebar-navigation">
+        <ul class="sidebar-menu">
+          <li>
+            <a href="#" class="menu-item active" data-tab="dashboard">
+              <span class="menu-icon"><i class="fa-solid fa-chart-pie"></i></span>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="menu-item" data-tab="diagnostic">
+              <span class="menu-icon"><i class="fa-solid fa-clipboard-question"></i></span>
+              <span>Diagnóstico LGPD</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="menu-item" data-tab="roadmap">
+              <span class="menu-icon"><i class="fa-solid fa-list-check"></i></span>
+              <span>Plano de Ação</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="menu-item" data-tab="datamap">
+              <span class="menu-icon"><i class="fa-solid fa-database"></i></span>
+              <span>Inventário de Dados</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="menu-item" data-tab="docs">
+              <span class="menu-icon"><i class="fa-solid fa-file-signature"></i></span>
+              <span>Documentos</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="menu-item" data-tab="edu">
+              <span class="menu-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+              <span>Guia Educativo</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- SIDEBAR FOOTER (BACKUP & CONFIG) -->
+      <div class="sidebar-footer">
+        <button id="btnExportBackup" class="btn-sm" title="Exportar todas as empresas do localStorage">
+          <i class="fa-solid fa-download"></i> Exportar Banco
+        </button>
+        <button id="btnImportBackup" class="btn-sm" title="Importar arquivo JSON de backup">
+          <i class="fa-solid fa-upload"></i> Importar Banco
+        </button>
+        <input type="file" id="importFileInput" style="display: none;" accept=".json">
+      </div>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+      
+      <!-- TOP BAR -->
+      <header class="top-bar">
+        <div class="page-title">
+          <h1 id="currentTabTitle">Painel Geral</h1>
+          <p id="currentTabDesc">Visão geral do progresso de conformidade.</p>
+        </div>
+        <div class="active-company-badge" id="activeCompanyBadge">
+          Nenhuma Empresa
+        </div>
+      </header>
+
+      <!-- ABAS DE CONTEÚDO -->
+      
+      <!-- 1. DASHBOARD -->
+      <section id="tab-dashboard" class="tab-content active">
+        <div class="grid-3">
+          <!-- Card de Score de Conformidade -->
+          <div class="card score-card">
+            <div class="gauge-container">
+              <svg class="gauge-svg">
+                <defs>
+                  <linearGradient id="gauge-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#7c3aed" />
+                    <stop offset="100%" stop-color="#4f46e5" />
+                  </linearGradient>
+                </defs>
+                <circle class="gauge-bg" cx="75" cy="75" r="70"></circle>
+                <circle class="gauge-fill" id="dashboardGauge" cx="75" cy="75" r="70"></circle>
+              </svg>
+              <div class="gauge-text">
+                <span id="scoreText">0%</span>
+                <span>Score</span>
+              </div>
+            </div>
+            <h3>Índice de Adequação</h3>
+            <p class="stat-desc" style="margin-top: 8px;">Complete o Diagnóstico para calcular o score real de privacidade.</p>
+          </div>
+
+          <!-- Estatísticas Rápidas -->
+          <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="card-title">
+                <i class="fa-solid fa-database"></i>
+                <span>Inventário de Dados</span>
+              </div>
+              <div class="stat-val" id="statMappedFlows">0</div>
+              <p class="stat-desc">Fluxos de dados pessoais mapeados no RoPA.</p>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="switchTab('datamap')" style="align-self: flex-start; margin-top: 20px;">
+              Mapear Dados <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+
+          <!-- Estatísticas Plano de Ação -->
+          <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="card-title">
+                <i class="fa-solid fa-list-check"></i>
+                <span>Plano de Ação</span>
+              </div>
+              <div class="stat-val" id="statPendingTasks">0 / 0</div>
+              <p class="stat-desc">Tarefas concluídas contra o total gerado pelo diagnóstico.</p>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="switchTab('roadmap')" style="align-self: flex-start; margin-top: 20px;">
+              Ver Tarefas <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards de Alertas de Risco ou Próximos Passos -->
+        <div class="card">
+          <div class="card-title">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Alertas de Risco Ativos</span>
+          </div>
+          <div id="dashboardAlertsContainer">
+            <!-- Preenchido via JS -->
+            <div class="empty-state" style="padding: 20px 0;">
+              <p>Execute o diagnóstico para identificar possíveis pontos de atenção na empresa.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. DIAGNÓSTICO -->
+      <section id="tab-diagnostic" class="tab-content">
+        <div class="card">
+          <!-- Tela Inicial do Diagnóstico -->
+          <div id="diagnosticIntro" class="empty-state" style="padding: 40px 20px;">
+            <div class="empty-state-icon"><i class="fa-solid fa-clipboard-question"></i></div>
+            <h3>Avaliação de Maturidade LGPD</h3>
+            <p>Responda ao questionário simplificado para analisarmos o nível de conformidade do seu negócio. O sistema gerará um plano de ação prioritário.</p>
+            <button id="btnStartDiagnostic" class="btn btn-primary">
+              Iniciar Diagnóstico <i class="fa-solid fa-play"></i>
+            </button>
+          </div>
+
+          <!-- Wizard do Questionário -->
+          <div id="diagnosticWizard" style="display: none;">
+            <div class="wizard-progress" id="wizardProgressContainer">
+              <!-- Indicadores gerados por JS -->
+            </div>
+            
+            <div class="question-container" id="wizardQuestionWrapper">
+              <!-- Pergunta e Opções geradas dinamicamente -->
+            </div>
+
+            <div class="wizard-footer">
+              <button id="btnPrevQuestion" class="btn">
+                <i class="fa-solid fa-arrow-left"></i> Voltar
+              </button>
+              <button id="btnNextQuestion" class="btn btn-primary">
+                Avançar <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tela de Resultados do Diagnóstico -->
+          <div id="diagnosticResults" style="display: none;">
+            <div style="text-align: center; margin-bottom: 30px;">
+              <div class="stat-val" id="resultsScoreVal" style="font-size: 64px; color: var(--accent-primary);">0%</div>
+              <h3 style="font-size: 24px; margin-bottom: 10px;">Diagnóstico Concluído!</h3>
+              <p class="stat-desc">O score da sua empresa foi calculado com sucesso com base nas respostas fornecidas.</p>
+            </div>
+
+            <div class="grid-2">
+              <div class="card" style="background: rgba(255, 255, 255, 0.02);">
+                <div class="card-title">Resumo por Categoria</div>
+                <div id="resultsCategoriesContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                  <!-- Categorias preenchidas via JS -->
+                </div>
+              </div>
+
+              <div class="card" style="background: rgba(255, 255, 255, 0.02);">
+                <div class="card-title">Ações Recomendadas</div>
+                <p style="font-size: 14px; margin-bottom: 16px; color: var(--text-secondary);">
+                  Identificamos vulnerabilidades que necessitam de atenção. Um plano de ação personalizado foi adicionado à aba **Plano de Ação**.
+                </p>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                  <button class="btn btn-primary" onclick="switchTab('roadmap')">
+                    Ir para o Plano de Ação <i class="fa-solid fa-list-check"></i>
+                  </button>
+                  <button class="btn" id="btnRestartDiagnostic">
+                    Refazer Diagnóstico <i class="fa-solid fa-rotate-left"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. PLANO DE AÇÃO -->
+      <section id="tab-roadmap" class="tab-content">
+        <!-- Barra superior do plano de ação -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <div>
+            <h3>Checklist de Conformidade</h3>
+            <p class="stat-desc">Conclua e marque as tarefas necessárias para adequação da empresa.</p>
+          </div>
+          <button id="btnAddTaskModal" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-plus"></i> Adicionar Tarefa Customizada
+          </button>
+        </div>
+
+        <div id="roadmapContent">
+          <!-- Preenchido via JS (tarefas divididas por categorias) -->
+        </div>
+      </section>
+
+      <!-- 4. INVENTÁRIO DE DADOS (DATA MAPPING / RoPA) -->
+      <section id="tab-datamap" class="tab-content">
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+            <div>
+              <h3>Inventário de Operações de Tratamento (Art. 37)</h3>
+              <p class="stat-desc">Registre e documente quais dados pessoais são tratados, suas finalidades e a base legal utilizada.</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+              <button id="btnExportRoPA" class="btn btn-sm">
+                <i class="fa-solid fa-file-csv"></i> Exportar CSV
+              </button>
+              <button id="btnNewFlow" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-plus"></i> Registrar Fluxo de Dados
+              </button>
+            </div>
+          </div>
+
+          <div id="datamapEmptyState" class="empty-state">
+            <div class="empty-state-icon"><i class="fa-solid fa-database"></i></div>
+            <h3>Nenhum fluxo cadastrado</h3>
+            <p>O inventário de dados pessoais é obrigatório por lei. Comece cadastrando um fluxo de dados simples, como a coleta de leads de marketing ou cadastros de funcionários.</p>
+            <button id="btnNewFlowEmpty" class="btn btn-primary">
+              Cadastrar Primeiro Fluxo <i class="fa-solid fa-plus"></i>
+            </button>
+          </div>
+
+          <div id="datamapTableContainer" class="mapping-table-container" style="display: none;">
+            <table class="mapping-table">
+              <thead>
+                <tr>
+                  <th>Fluxo/Processo</th>
+                  <th>Titulares</th>
+                  <th>Dados Coletados</th>
+                  <th>Finalidade</th>
+                  <th>Base Legal</th>
+                  <th>Compartilhamento</th>
+                  <th style="width: 100px;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="datamapTableBody">
+                <!-- Populado via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. DOCUMENTOS -->
+      <section id="tab-docs" class="tab-content">
+        <div class="document-split">
+          <!-- Menu lateral de documentos -->
+          <div class="document-menu" id="documentMenu">
+            <!-- Populado via JS -->
+          </div>
+
+          <!-- Editor e Visualizador do Documento Selecionado -->
+          <div class="card" style="display: flex; flex-direction: column; gap: 20px;">
+            <div id="docEditorForm">
+              <!-- Campos gerados dinamicamente via JS baseados no doc selecionado -->
+            </div>
+
+            <div class="preview-container">
+              <div class="preview-header">
+                <span class="preview-title">
+                  <i class="fa-solid fa-code"></i> Visualização do Documento (Markdown)
+                </span>
+                <div class="preview-actions">
+                  <button id="btnCopyDoc" class="btn-sm" title="Copiar texto para área de transferência">
+                    <i class="fa-solid fa-copy"></i> Copiar
+                  </button>
+                  <button id="btnDownloadMD" class="btn-sm btn-primary" title="Baixar arquivo markdown (.md)">
+                    <i class="fa-solid fa-download"></i> Baixar .MD
+                  </button>
+                  <button id="btnDownloadHTML" class="btn-sm" title="Baixar arquivo HTML (.html)">
+                    <i class="fa-solid fa-file-code"></i> Baixar .HTML
+                  </button>
+                </div>
+              </div>
+              <pre class="preview-body" id="docPreviewArea">
+Clique em um modelo de documento à esquerda para começar.
+              </pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. GUIA EDUCATIVO -->
+      <section id="tab-edu" class="tab-content">
+        <div style="margin-bottom: 32px;">
+          <h3>Guia Didático de Proteção de Dados</h3>
+          <p class="stat-desc">Entenda os conceitos mais importantes da LGPD para capacitar a equipe da empresa.</p>
+        </div>
+
+        <div class="grid-2">
+          <!-- Cartão de Bases Legais -->
+          <div class="card">
+            <div class="card-title">
+              <i class="fa-solid fa-gavel" style="color: var(--accent-primary);"></i>
+              <span>As 10 Bases Legais da LGPD (Art. 7º)</span>
+            </div>
+            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 20px;">
+              Todo e qualquer tratamento de dados pessoais na empresa deve possuir uma justificativa jurídica chamada Base Legal. Se não houver, a atividade é irregular.
+            </p>
+            <div id="eduBasesContainer" style="display: flex; flex-direction: column; gap: 14px;">
+              <!-- Populado via JS -->
+            </div>
+          </div>
+
+          <!-- Cartão de Princípios -->
+          <div class="card">
+            <div class="card-title">
+              <i class="fa-solid fa-scale-balanced" style="color: var(--accent-primary);"></i>
+              <span>Os 10 Princípios da LGPD (Art. 6º)</span>
+            </div>
+            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 20px;">
+              Os princípios regem como a empresa deve agir no dia a dia com os dados. Eles devem ser observados mesmo quando a base legal está correta.
+            </p>
+            <div id="eduPrinciplesContainer" style="display: flex; flex-direction: column; gap: 14px;">
+              <!-- Populado via JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAIS -->
+  
+  <!-- 1. MODAL: NOVA/EDITAR EMPRESA -->
+  <div class="modal-overlay" id="companyModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="companyModalTitle">Nova Empresa</h3>
+        <button class="modal-close" onclick="closeModal('companyModal')">&times;</button>
+      </div>
+      <form id="companyForm">
+        <input type="hidden" id="editCompanyId">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="companyName">Nome da Empresa / Razão Social *</label>
+            <input type="text" id="companyName" class="form-control" placeholder="Ex: Mercado Central Eireli" required>
+          </div>
+          <div class="form-group">
+            <label for="companyCnpj">CNPJ</label>
+            <input type="text" id="companyCnpj" class="form-control" placeholder="Ex: 00.000.000/0001-00">
+          </div>
+          <div class="form-group">
+            <label for="companySegment">Segmento / Setor *</label>
+            <select id="companySegment" class="form-control" required>
+              <option value="">Selecione...</option>
+              <option value="Serviços / Consultoria">Serviços / Consultoria</option>
+              <option value="Varejo / E-commerce">Varejo / E-commerce</option>
+              <option value="Tecnologia / SaaS">Tecnologia / SaaS</option>
+              <option value="Saúde / Clínicas">Saúde / Clínicas</option>
+              <option value="Educação">Educação</option>
+              <option value="Indústria">Indústria</option>
+              <option value="Recursos Humanos">Recursos Humanos</option>
+              <option value="Financeiro / Seguros">Financeiro / Seguros</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModal('companyModal')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Empresa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. MODAL: REGISTRAR/EDITAR FLUXO DE DADOS -->
+  <div class="modal-overlay" id="flowModal">
+    <div class="modal-card" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3 id="flowModalTitle">Registrar Fluxo de Dados</h3>
+        <button class="modal-close" onclick="closeModal('flowModal')">&times;</button>
+      </div>
+      <form id="flowForm">
+        <input type="hidden" id="editFlowId">
+        <div class="modal-body">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="flowProcessName">Nome do Processo / Fluxo *</label>
+              <input type="text" id="flowProcessName" class="form-control" placeholder="Ex: Cadastro de Clientes no E-commerce" required>
+            </div>
+            <div class="form-group">
+              <label for="flowSubjects">Categoria dos Titulares *</label>
+              <input type="text" id="flowSubjects" class="form-control" placeholder="Ex: Clientes, Funcionários, Leads" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="flowDataCategories">Dados Pessoais Coletados *</label>
+            <textarea id="flowDataCategories" class="form-control" rows="2" placeholder="Ex: Nome, CPF, e-mail, telefone, histórico de compras" required></textarea>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="flowPurpose">Finalidade do Tratamento *</label>
+              <input type="text" id="flowPurpose" class="form-control" placeholder="Ex: Emitir NF e enviar produto" required>
+            </div>
+            <div class="form-group">
+              <label for="flowLegalBasis">Base Legal LGPD *</label>
+              <select id="flowLegalBasis" class="form-control" required>
+                <option value="">Selecione...</option>
+                <option value="Consentimento">Consentimento</option>
+                <option value="Execução de Contrato">Execução de Contrato</option>
+                <option value="Obrigação Legal ou Regulatória">Obrigação Legal ou Regulatória</option>
+                <option value="Legítimo Interesse">Legítimo Interesse</option>
+                <option value="Exercício Regular de Direitos">Exercício Regular de Direitos</option>
+                <option value="Proteção do Crédito">Proteção do Crédito</option>
+                <option value="Tutela da Saúde">Tutela da Saúde</option>
+                <option value="Proteção da Vida">Proteção da Vida</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="flowSharing">Compartilhamento com Terceiros</label>
+              <input type="text" id="flowSharing" class="form-control" placeholder="Ex: Gateway de pagamento, Contabilidade externa">
+            </div>
+            <div class="form-group">
+              <label for="flowRetention">Prazo de Retenção / Guarda</label>
+              <input type="text" id="flowRetention" class="form-control" placeholder="Ex: 5 anos após fim do contrato, Permanente">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModal('flowModal')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Fluxo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. MODAL: ADICIONAR TAREFA CUSTOMIZADA -->
+  <div class="modal-overlay" id="taskModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Adicionar Tarefa Customizada</h3>
+        <button class="modal-close" onclick="closeModal('taskModal')">&times;</button>
+      </div>
+      <form id="taskForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="taskTitle">Título da Tarefa *</label>
+            <input type="text" id="taskTitle" class="form-control" placeholder="Ex: Revisar termos da Landing Page do Natal" required>
+          </div>
+          <div class="form-group">
+            <label for="taskDesc">Descrição Detalhada</label>
+            <textarea id="taskDesc" class="form-control" rows="3" placeholder="Descreva os passos necessários para concluir esta tarefa."></textarea>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="taskCategory">Categoria *</label>
+              <select id="taskCategory" class="form-control" required>
+                <option value="profile">Perfil & Escopo</option>
+                <option value="legal_basis">Bases Legais</option>
+                <option value="rights">Direitos dos Titulares</option>
+                <option value="security">Segurança da Informação</option>
+                <option value="governance">Governança & DPO</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="taskPriority">Prioridade *</label>
+              <select id="taskPriority" class="form-control" required>
+                <option value="high">Alta</option>
+                <option value="medium">Média</option>
+                <option value="low">Baixa</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModal('taskModal')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Adicionar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RECIPIENTE DE NOTIFICAÇÕES -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- SCRIPTS -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
